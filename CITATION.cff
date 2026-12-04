@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite both the software and the associated article."
+title: "HarmonicBinning"
+abstract: >-
+  Spectral binning and post-binning refinement of flow-infusion electrospray
+  mass spectrometry (FIE-MS) data acquired on a QTOF instrument: 0.01 Da
+  binning with binneR (R) followed by harmonic-mean-based refinement and
+  cross-sample feature alignment (Python).
+type: software
+authors:
+  - given-names: "Camila Sório"
+    family-names: "Siqueira"
+  - given-names: "Mariana Calarge"
+    family-names: "Nocetti"
+  - given-names: "Lucas Marques Macedo"
+    family-names: "Navarezi"
+  - given-names: "Flávio Macedo"
+    family-names: "Alves"
+  - given-names: "Carlos Alexandre"
+    family-names: "Carollo"
+license: "GPL-3.0"
+repository-code: "https://github.com/MarquesMan/HarmonicBinning"
+preferred-citation:
+  type: article
+  title: >-
+    A flow-infusion mass spectrometry and spectral binning workflow for
+    comparative metabolomic profiling of dry fruits
+  authors:
+    - given-names: "Camila Sório"
+      family-names: "Siqueira"
+    - given-names: "Mariana Calarge"
+      family-names: "Nocetti"
+    - given-names: "Lucas Marques Macedo"
+      family-names: "Navarezi"
+    - given-names: "Flávio Macedo"
+      family-names: "Alves"
+    - given-names: "Carlos Alexandre"
+      family-names: "Carollo"
+  journal: "Metabolomics"
+  notes: "Under revision. Update year and DOI once published."

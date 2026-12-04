@@ -1,0 +1,9 @@
+name: harmonicbinning
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python>=3.10
+  - pandas
+  - numpy
+  - openpyxl   # required for the Excel export in scripts/04_consolidate_and_export.py
