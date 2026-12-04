@@ -22,7 +22,7 @@ Spectral binning was performed in R (v. 4.2.1) using the `binneR` package. The b
 
 ### Parameter Selection
 
-Multiple bin widths (0.001, 0.01, and 0.1 Da) were evaluated. Due to peak overlap observed at higher resolution thresholds, a bin width of 0.1 Da was selected for all subsequent analyses.
+Spectral binning was performed at 0.01 Da resolution (`binner_dp = 2`). Residual near-duplicate bins arising from peak overlap were subsequently merged during post-binning refinement by grouping up to three consecutive 0.01 Da bins within a 0.02 Da window (see below).
 
 Infusion scan ranges were automatically detected based on total ion current (TIC) profiles. In cases where automatic detection failed, infusion scans were re-identified using a relaxed TIC threshold prior to binning.
 
@@ -39,41 +39,44 @@ Post-binning refinement was implemented in Python (v. 3.10) to improve feature s
 The following steps were applied independently to each sample:
 
 1. **Low-intensity filtering**  
-   Features with intensity values ≤ 20 were removed to reduce background noise.
+   Features with intensity values below 20 were removed (i.e. features with intensity ≥ 20 were retained) to reduce background noise.
 
-2. **m/z truncation**  
-   m/z values were truncated to one decimal place without rounding, defining m/z classes for feature consolidation.
+2. **Near-duplicate grouping**  
+   Consecutive 0.01 Da bins were grouped within a maximum amplitude of 0.02 Da (up to three consecutive bins per group), defining near-duplicate feature groups. Bins separated by more than 0.02 Da, or not adjacent on the 0.01 Da grid, were kept as distinct features.
 
 3. **Harmonic mean-based feature selection**  
-   When multiple features mapped to the same m/z class, a harmonic mean (HM) was calculated to combine bin purity and centrality:
+   When multiple bins fell within the same group, a harmonic mean (HM) was calculated to combine bin purity and centrality:
 
    $HM = \frac{2 \times (\text{purity} \times \text{centrality})}{\text{purity} + \text{centrality}}$
 
-   The feature with the highest harmonic mean was retained as the representative signal for each m/z class.
+   The bin with the highest harmonic mean was retained as the representative signal for each group.
 
 ---
 
-## Cross-Sample Feature Consolidation
+## Cross-Injection Merge and Filtering
 
-After individual sample refinement, datasets were merged into a single matrix to allow integration of multiple plant species.
+After individual injection refinement, the per-injection features were merged into a single bins × injections matrix (mean intensity per 0.01 Da bin) to allow integration of multiple plant species.
 
-A secondary aggregation step was performed to consolidate overlapping features that reappeared after merging:
+Two filters were then applied to the merged matrix:
 
-- Features were grouped by truncated m/z class
-- Within each group, missing values were filled using the most complete feature profile
-- Missing values were otherwise preserved to avoid artificial inflation of signal intensity
+- **Frequency filter.** A bin was retained if it was detected in at least three injections or if its maximum intensity across injections reached 50.
+- **Blank removal.** Bins showing signal in any solvent-blank injection were discarded.
 
-This step ensured consistent feature alignment across samples while minimizing data loss.
+## Cross-Injection Feature Consolidation
+
+Overlapping features that reappeared after merging were consolidated:
+
+- Features were grouped using the same window rule (up to three consecutive 0.01 Da bins within 0.02 Da)
+- Within each group, the highest intensity observed in each injection was retained
+- Missing values were preserved: a sample was treated as missing for a group only when absent from every bin in the group
+
+The consolidated matrix (non-blank injections × features) formed the basis for downstream analysis.
 
 ---
 
 ## Manual Curation Preparation
 
-To facilitate manual inspection and curation, a feature × sample matrix was generated:
-
-- Intensities were aggregated by m/z bin (mean intensity per bin)
-- Samples were merged into a single table
-- The resulting dataset was exported to Excel format
+The consolidated matrix was exported to Excel to support manual inspection and curation.
 
 An optional step filled remaining missing values with random values between 0 and 1 to improve visualization during manual review. These values were used solely for inspection and were not included in downstream quantitative analyses.
 
@@ -81,11 +84,10 @@ An optional step filled remaining missing values with random values between 0 an
 
 ## Manual Feature Curation
 
-Manual curation was performed outside the automated pipeline to remove:
+Blank-associated features were removed automatically during cross-injection filtering. Manual curation was performed outside the automated pipeline to remove the remaining:
 
 - Background noise
 - Isotopic signals
-- Features associated with blank controls
 
 The curated dataset was used for all downstream statistical and biological analyses reported in the manuscript.
 

@@ -15,8 +15,8 @@ The repository is designed to support reproducibility and transparency of the co
 ├── scripts/
 │ ├── 01_spectral_binning.R
 │ ├── 02_post_binning_refinement.py
-│ ├── 03_merge_samples.py
-│ └── 04_prepare_manual_curation.py
+│ ├── 03_merge_and_filter.py
+│ └── 04_consolidate_and_export.py
 ├── data/
 │ └── README.md
 ├── results/
@@ -112,7 +112,7 @@ This step performs spectral binning of individual samples using the `binneR` pac
 
 - Separate processing is performed for positive and negative ionization modes
 - Calibration scan ranges are assumed to be removed prior to analysis ("sem_calibrante")
-- A bin width of 0.1 Da is used
+- Spectral binning is performed at 0.01 Da resolution (`binner_dp = 2`)
 - When automatic parameter detection fails, infusion scans are re-identified using a relaxed total ion current threshold prior to binning
 
 **Outputs:**
@@ -129,62 +129,62 @@ This step performs spectral binning of individual samples using the `binneR` pac
 This step refines binned spectra on a per-sample basis.
 
 Operations performed:
-1. Removal of low-intensity features (intensity ≤ 20)
-2. Truncation of m/z values to one decimal place (no rounding)
-3. Resolution of near-duplicate features using a harmonic mean of:
+1. Removal of low-intensity features (intensity < 20; i.e. features with intensity ≥ 20 are retained)
+2. Grouping of up to three consecutive 0.01 Da bins spanning at most 0.02 Da
+3. Resolution of near-duplicate features within each group using a harmonic mean of:
    - bin purity
    - bin centrality
-4. Retention of the most representative feature per m/z class
+4. Retention of the bin with the highest harmonic mean in each group
 
 **Output:**
 - Refined per-sample CSV files
 
 ---
 
-### Step 3 — Cross-sample feature consolidation (Python)
+### Step 3 — Cross-injection merge, frequency filter and blank removal (Python)
 
-**Script:** `scripts/03_merge_samples.py`
+**Script:** `scripts/03_merge_and_filter.py`
 
-This step consolidates partially overlapping features after samples have been merged into a single dataset.
+This step merges the refined per-injection CSVs into a single bins × injections matrix and applies the two filters that precede consolidation. Injection metadata (`--metadata`) identifies blank injections.
 
 Operations performed:
-- Grouping of features by truncated m/z values
-- Within-group filling of missing values using the most complete feature profile
-- Preservation of missing values by default
+- Merging of all injections into a bins × injections matrix (mean intensity per 0.01 Da bin)
+- Frequency filter: a bin is kept if detected in ≥ 3 injections or if its maximum intensity reaches 50
+- Blank removal: bins showing signal in any solvent-blank injection are discarded
 
 **Output:**
-- Consolidated dataset with missing values retained
+- Filtered bins × injections matrix (CSV) and a per-step bin-count summary
 
 ---
 
-### Step 4 — Preparation for manual curation (Python)
+### Step 4 — Neighbour-bin consolidation and final matrix (Python)
 
-**Script:** `scripts/04_prepare_manual_curation.py`
+**Script:** `scripts/04_consolidate_and_export.py`
 
-This step prepares the merged dataset for manual inspection and curation.
+This step consolidates neighbouring bins and assembles the final analysis matrix. Injection metadata (`--metadata`) supplies the sample annotations and drops blank injections.
 
 Operations performed:
-- Sample-wise aggregation of intensities (mean per bin)
-- Construction of a feature × sample matrix
-- Export to Excel format for manual review
+- Grouping of features by the same window rule (up to three consecutive 0.01 Da bins, ≤ 0.02 Da)
+- Retention of the highest intensity per injection within each group (missing values preserved)
+- Assembly of the final matrix: non-blank injections (rows, with metadata) × consolidated features (columns)
+- Export to Excel (`dados`, `grupos`, `notas` sheets)
 
 Optional:
 - Filling of remaining missing values with random numbers (0–1) to facilitate manual inspection  
-  (This option is intended for visualization and manual filtering only and is not used for quantitative analyses.)
+  (visualization and manual filtering only; not used for quantitative analyses)
 
 **Output:**
-- Excel file used for manual removal of background noise, isotopic peaks, and blank-associated features
+- Excel workbook with the final feature matrix, the bins merged per feature, and per-step notes
 
 ---
 
 ## Manual Curation
 
-Manual curation was performed outside the automated pipeline using the Excel-formatted outp ut generated in Step 4.
+Manual curation was performed outside the automated pipeline using the Excel-formatted output generated in Step 4.
 
-This step was used to exclude features corresponding to:
+Blank-associated features are removed automatically in Step 3; manual curation was used to exclude the remaining features corresponding to:
 - Background noise
 - Isotopic signals
-- Blank controls
 
 Manual curation decisions are reflected in the final datasets used for downstream analyses.
 
